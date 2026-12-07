@@ -1,0 +1,143 @@
+---
+title: "Predicting MLB Strikeout Rates"
+subtitle: "Do whiff percentage and swing percentage help?"
+author: "Cayden Dyer"
+format:
+  revealjs:
+    theme: simple
+    slide-number: true
+    embed-resources: true
+---
+
+## Research question
+
+Does whiff percentage and swing percentage improve
+next-season K% predictions beyond current-season K%?
+
+- Teams use pitching projections to evaluate players and plan rosters.
+- This project tests whether two additional statistics improve a
+simple strikeout-rate forecast.
+
+## Background Information
+
+| Metric | What it measures | Calculation |
+|---|---|---|
+| **K%** | How often a pitcher strikes out a batter | Strikeouts ÷ batters faced |
+| **Whiff %** | How often a batter’s swing misses | Misses ÷ swings |
+| **Swing %** | How often batters swing at pitches | Swings ÷ total pitches |
+
+Each ratio is multiplied by 100 to express it as a percentage.
+
+## Data
+
+- Baseball Savant pitching data, 2021–2025
+- Minimum 20 innings pitched per season
+- 2,746 pitcher-season records
+
+[Source — Baseball Savant Custom Leaderboard](https://baseballsavant.mlb.com/leaderboard/custom)
+
+## Training and testing
+
+Each row pairs a pitcher's current-season stats with their
+actual K% the following season.
+
+| Purpose | Season pairs | Rows |
+|---|---|---:|
+| Training | 2021→2022, 2022→2023, 2023→2024 | 1,126 |
+| Testing | 2024→2025 | 359 |
+
+The models learn from the training pairs, then use 2024
+stats to predict 2025 K%.
+
+::: {.notes}
+Pitchers must have qualifying records in both seasons (min. 20 innings)
+:::
+
+
+## Learning the regression equation
+
+```python
+X_train = train[["k_percent"]]
+y_train = train["next_k_percent"]
+
+baseline = LinearRegression()
+baseline.fit(X_train, y_train)
+baseline_predictions = baseline.predict(X_test)
+```
+
+- `X_train` contains current-season K%.
+- `y_train` contains actual next-season K%.
+- `.fit()` estimates coefficients by minimizing squared errors.
+- `.predict()` applies the equation to 2024 inputs.
+
+## Regression estimates {.smaller}
+
+Dependent variable — next-season K%
+
+{{< include regression_table.md >}}
+
+Standard errors clustered by pitcher, shown in parentheses.
+
+## Evaluating the predictions
+
+**MAE — lower is better**
+
+Average absolute prediction error, measured in percentage points.
+
+Predicting 24% when actual K% is 27% gives an error of 3 points.
+
+**Test R² — higher is better**
+
+Measures improvement in squared prediction error relative to
+predicting the test sample's average actual K% for every pitcher.
+
+All four models are evaluated on the same 359 pitchers.
+
+## Results
+
+| Model | MAE (percentage points) | Test R² |
+|---|---:|---:|
+| 1: K% only | 3.177 | 0.439 |
+| 2: K% + Whiff % | 3.127 | 0.453 |
+| 3: K% + Swing % | 3.188 | 0.436 |
+| 4: All three predictors | 3.134 | 0.451 |
+
+Adding whiff % reduced MAE from 3.177 to 3.127 percentage points,
+an improvement of approximately 1.6%.
+
+
+## Example prediction — Hunter Greene
+
+| Input or result | Value |
+|---|---:|
+| 2024 K% | 27.70% |
+| 2024 Whiff % | 29.70% |
+| Predicted 2025 K% | 25.57% |
+| Actual 2025 K% | 31.40% |
+| Absolute prediction error | 5.83 percentage points |
+
+Model 2 underpredicted Greene's strikeout rate.
+
+It's average absolute error across all 359 test pitchers
+was 3.13 percentage points.
+
+## Limitations and future improvements
+
+- **One test season.** Repeat the evaluation across multiple seasons.
+- **Selected sample.** Results cover pitchers with at least
+  20 innings in both consecutive seasons.
+- **Limited predictors.** Test additional information such as
+  age, velocity, and pitching role.
+- **Overlapping information.** Check predictor correlations
+  before interpreting individual coefficients.
+
+## Conclusion
+
+- Adding whiff percentage slightly improved predictions.
+- Adding swing percentage provided no further improvement.
+- These findings apply to our 2025 test sample.
+
+## Thank You! 
+### References
+
+[Baseball Savant](https://baseballsavant.mlb.com/leaderboard/custom)
